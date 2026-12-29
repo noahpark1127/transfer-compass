@@ -3,7 +3,9 @@ from contextlib import redirect_stdout
 from io import StringIO
 from unittest import TestCase
 
-from test_daemyeong_transfer import Feed, SCHOOLS, analyze_schedule, print_report
+from neis import Feed, SCHOOLS
+from schedule import analyze_schedule
+from test_daemyeong_transfer import print_report
 from timetable import compare_timetables
 
 

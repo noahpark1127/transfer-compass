@@ -9,19 +9,22 @@
 ```text
 전학나침반/
 ├── docs/
+│   ├── MANUAL.md                   # 명령행에서 읽는 기능별 사용 설명서
 │   ├── PROJECT.md                  # 서비스 요구사항
 │   ├── PROJECT_STRUCTURE.md        # 파일 구조와 모듈 역할
 │   └── DESIGN.md                   # 화면 디자인 기준
 ├── tests/                          # 모듈별 테스트
 │   ├── __init__.py                 # 테스트 패키지
+│   ├── test_manual.py              # 설명서 전체·항목별 출력 검증
+│   ├── test_transfer.py            # 나이스 조회와 학사일정 검증
 │   └── test_timetable.py           # 방학 집계와 보고서 검증
-├── app.py                          # [예정] Streamlit 화면
+├── app.py                          # Streamlit 학교 선택과 비교 보고서
 ├── workflow.py                     # [예정] 분석 흐름과 보고서 구성
-├── neis.py                         # [예정] 나이스 API 조회
+├── neis.py                         # 나이스 API 조회
 ├── timetable.py                    # 과목·시간표 비교
-├── schedule.py                     # [예정] 학사일정·시험 비교
-├── event_classifier.py             # [예정] LangChain 행사 분류
-├── test_daemyeong_transfer.py      # 명령행 시연과 단위 테스트
+├── schedule.py                     # 학사일정·시험 비교
+├── event_classifier.py             # LangChain 행사 분류
+├── test_daemyeong_transfer.py      # 명령행 시연과 보고서 출력
 ├── 환경_테스트.ipynb               # 개발 환경 확인
 ├── AGENTS.md                       # 개발 및 기록 규칙
 ├── README.md                       # 개발 환경 설정 안내
@@ -40,15 +43,26 @@
 | [README.md](../README.md) | Python 3.11 개발 환경과 노트북 실행 안내 |
 | `pyproject.toml`, `poetry.lock`, `poetry.toml` | 학습 환경에서 가져온 의존성 선언, 잠금 파일과 로컬 환경 설정 |
 | [환경_테스트.ipynb](../환경_테스트.ipynb) | LangChain 로딩과 모델 연결을 확인하는 개발용 노트북 |
-| [test_daemyeong_transfer.py](../test_daemyeong_transfer.py) | 지역별 예시 학교를 사용하는 명령행 시연, 나이스 조회, 비교 로직, 행사 분류와 오프라인 단위 테스트 |
+| [test_daemyeong_transfer.py](../test_daemyeong_transfer.py) | 지역별 예시 학교를 사용하는 명령행 실행과 보고서 출력 |
 | [docs/PROJECT.md](PROJECT.md) | 사용자 흐름, 기능별 판단 기준과 시나리오별 완료 조건 |
 | [docs/PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) | 현재 파일, 구현할 모듈의 역할과 데이터 흐름 |
 | [docs/DESIGN.md](DESIGN.md) | 화면 구성과 시각 디자인 참고 기준 |
 
 | `timetable.py` | 첫 주 평일 선정, 과목명 비교, 학사일정과 방학 표기 대조, 교시별 수업 집계 |
 | `tests/test_timetable.py` | 대구 방학 사례, 학년별 휴업 대상, 수업이 섞인 날과 명령행 출력 검증 |
+| `neis.py` | 학교 코드 확인, 나이스 자료 조회, 페이지 처리 |
+| `schedule.py` | 행사 선별, 분류 근거 확인, 시험 시작일 비교 |
+| `event_classifier.py` | LangChain 프롬프트, 응답 형식과 모델 호출 |
+| `tests/test_transfer.py` | 학년별 일정, 시험 비교, AI 응답과 나이스 페이지 조회 테스트 |
 
-명령행 시연과 학사일정 분석은 `test_daemyeong_transfer.py`에서 실행한다. 시간표 분석은 이 파일과 테스트가 함께 사용하는 `timetable.py`에서 담당한다.
+### 처음 코드를 읽는 순서
+
+사용법을 찾을 때는 [사용 설명서](MANUAL.md)를 연다. `show_manual()`은 문서의 2단계 제목을 기준으로 요청한 부분을 출력한다. 주제명을 바꾸면 `read_options()`의 선택 목록과 `tests/test_manual.py`를 함께 확인한다.
+
+1. `test_daemyeong_transfer.py`의 `main()`에서 입력, 두 학교 조회, 비교, 출력 순서를 읽는다.
+2. `timetable.py`의 `compare_timetables()`에서 기존 학교와 새 학교의 시간표를 만든다. `count_subjects()`에서 같은 과목을 만날 때마다 횟수를 1씩 더한다.
+3. `schedule.py`의 `analyze_schedule()`에서 학년별 일정을 고르고 행사 유형을 정한다. `exam_start()`는 전날에도 같은 시험이 있었는지 확인해 첫날을 찾는다.
+4. `print_report()`에서 두 학교 결과가 어떻게 출력되는지 확인한다. 나이스 요청 형식은 `neis.py`, AI 응답 형식은 `event_classifier.py`에 있다.
 
 ## 2. 구현할 파일과 책임
 
@@ -56,12 +70,10 @@
 
 | 예정 경로 | 담당할 일 | 기존 코드에서 재사용할 부분 |
 | --- | --- | --- |
-| `app.py` | Streamlit 학교 검색과 선택, 학년·반·전학일 입력, 분석 실행, 요약·비교표·달력과 조회 상태 표시 | `main`의 입력 조건과 `print_report`의 출력 항목 |
-| `neis.py` | 학교 검색과 코드 검증, 페이지별 조회, 응답 상태 처리, 학교별 원본과 조회 범위 정리 | `School`, `Feed`, `neis`, `school_data` |
+| `app.py` 확장 | 현재 지역별 학교 쌍을 선택해 표와 일정을 조회한다. 향후 학교 검색과 달력을 추가한다. | `main`, `show_school` |
+| `neis.py` 확장 | 학교 검색과 코드 검증, 페이지별 조회, 응답 상태 처리, 학교별 원본과 조회 범위 정리 | `School`, `Feed`, `neis`, `school_data` |
 | `timetable.py` 확장 | 최근 4주 경향과 과목 대응 기준 확장 | `first_week`, `normalized`, `compare_timetables` |
-| `schedule.py` | 학년별 일정 선별, 규칙 분류, AI 호출 조건, 시험 대응과 날짜 차이, 우선순위 계산 | `gather_events`, `classify_by_rule`, `exam_key`, `exam_differences`, `analyze_schedule` |
-| `event_classifier.py` | 행사 분류 프롬프트와 고정 예시, 구조화된 응답 형식, 요청 ID와 근거 문구 검증 | `Judgment`, `Judgments`, `make_classifier`, `apply_judgments` |
-| `workflow.py` | 두 학교의 조회 결과를 공통 입력으로 만들고 두 분석 결과를 합쳐 준비 요약과 학교 확인 질문 구성 | `main`의 분석 입력과 `RunnableParallel` 연결, `print_report`의 결과 정리 부분 |
+| `workflow.py` | 두 학교의 조회 결과를 공통 입력으로 만들고 두 분석 결과를 합쳐 준비 요약과 학교 확인 질문 구성 | `main`의 분석 함수 호출, `print_report`의 결과 정리 부분 |
 | `tests/test_*.py` | 나이스 응답 예시, 시간표·일정 경계 조건, 모델 응답 검증과 전체 결과 테스트 | `TransferTests`의 사례와 모의 응답 |
 
 화면 표시는 `app.py`에서 처리한다. 비교 모듈에는 학교별 데이터와 날짜를 인자로 전달하고 결과를 반환한다. 공통 표기 정리나 시험명 판별 규칙은 한 곳에서 관리해 시간표와 학사일정의 판정이 일치하도록 한다.
@@ -71,7 +83,7 @@
 1. **학교 선택** — `app.py`가 `neis.py`를 통해 `schoolInfo`를 검색한다. 사용자가 주소로 학교를 선택하면 교육청 코드와 학교 코드를 짝으로 보관한다. 기존 학교와 새 학교의 순서를 유지한다.
 2. **자료 조회** — `workflow.py`가 두 학교의 `SchoolSchedule`과 반이 확인된 학교의 `misTimetable`을 요청한다. 첫 주와 과거 4주의 조회 범위를 구분한다. 새 반 미정은 정상적인 입력 상태로 처리한다.
 3. **공통 입력 구성** — 나이스 날짜를 Python 날짜로 통일하고 화면에는 `YYYY-MM-DD`로 표시한다. 학교별 자료에 조회 범위와 상태를 남긴다. 일정에는 원문을 다시 찾을 수 있는 ID를 부여한다.
-4. **두 분석 실행** — LangChain의 `RunnableParallel`로 동일 입력을 시간표와 학사일정 분석에 전달한다. 시간표 분석도 원본 학사일정의 휴업 정보를 읽을 수 있어야 한다. 두 분석은 공통 원본을 수정하지 않는다.
+4. **두 분석 실행** — 같은 입력을 `compare_timetables()`와 `analyze_schedule()`에 순서대로 전달한다. 시간표 분석은 학사일정의 휴업 정보도 읽는다.
 5. **결과 통합** — `workflow.py`가 두 결과를 합치고 Python으로 날짜, 우선순위와 확인 질문을 정리한다. `app.py`는 계산된 값과 근거를 표시한다.
 
 ### 모듈 사이에 전달할 정보
