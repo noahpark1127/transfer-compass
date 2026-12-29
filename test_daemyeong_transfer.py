@@ -19,7 +19,7 @@ from pathlib import Path
 import re
 import sys
 from typing import Literal
-import unicodedata
+from timetable import EXAM_TITLE, GRADES, compare_timetables, first_week, normalized
 import unittest
 from unittest.mock import Mock
 
@@ -46,9 +46,7 @@ SCHOOLS = {
     "daegu": (School("대구중학교", "D10", "7271009"), School("대명중학교", "D10", "7271026")),
     "boryeong": (School("보령중학교", "N10", "8171010"), School("대명중학교", "N10", "8171016")),
 }
-GRADES = ("ONE_GRADE_EVENT_YN", "TW_GRADE_EVENT_YN", "THREE_GRADE_EVENT_YN")
 DEFAULT_DATE = date(2026, 12, 7)
-EXAM_TITLE = re.compile(r"정기고사|중간고사|기말고사|[12](?:차|회)(?:지필)?고사|지필평가")
 LABELS = {"exam": "시험", "field_trip": "체험", "school_closure": "휴업·방학",
           "other": "기타", "unknown": "분류 보류"}
 
@@ -110,31 +108,6 @@ def school_data(client, key, school, grade, classroom, transfer, days):
                          TI_FROM_YMD=days[0].strftime("%Y%m%d"), TI_TO_YMD=days[-1].strftime("%Y%m%d"))
     return {"school": school, "address": info.rows[0]["ORG_RDNMA"], "classroom": classroom,
             "timetable": timetable, "schedule": neis(client, key, "SchoolSchedule", **query, **event_query)}
-
-
-def normalized(name):
-    return "".join(unicodedata.normalize("NFKC", name).split())
-
-
-def compare_timetables(context):
-    results = []
-    for side in context["schools"]:
-        periods = defaultdict(dict)
-        for row in side["timetable"].rows:
-            day = date.fromisoformat(row["ALL_TI_YMD"])
-            if day in context["days"] and row.get("ITRT_CNTNT"):
-                periods[day][int(row["PERIO"])] = row["ITRT_CNTNT"].strip()
-        counts = Counter(
-            subject for lessons in periods.values() for subject in lessons.values()
-            if not EXAM_TITLE.search(normalized(subject))
-        )
-        results.append({"periods": periods, "counts": counts})
-    left, right = results
-    for school, other in ((left, right), (right, left)):
-        names = {normalized(subject) for subject in other["counts"]}
-        school["matches"] = {name: "명칭 일치" if normalized(name) in names else "판단 보류"
-                             for name in school["counts"]}
-    return results
 
 
 def gather_events(context):
@@ -301,11 +274,6 @@ def analyze_schedule(context, classifier=None):
             "ai_state": ai_state, "ai_called": ai_called}
 
 
-def first_week(transfer):
-    dates = [transfer + timedelta(days=offset) for offset in range(7)]
-    return [day for day in dates if day.weekday() < 5]
-
-
 def print_report(context, result):
     coverage = "인증키 조회" if context["keyed"] else "공개 샘플(요청당 최대 5건)"
     print(f"\n가상 전학일 {context['transfer']} · {context['grade']}학년 · 나이스 {coverage}")
@@ -316,6 +284,8 @@ def print_report(context, result):
         print(f"  시간표 {side['timetable'].status} / 학사일정 {side['schedule'].status}")
         if side["classroom"]:
             for day in context["days"]:
+                if day in table["closures"]:
+                    continue
                 periods = table["periods"].get(day, {})
                 text = ", ".join(f"{n}교시 {s}" for n, s in sorted(periods.items()))
                 if periods and context["keyed"]:
@@ -333,7 +303,7 @@ def print_report(context, result):
             labels = " · ".join(dict.fromkeys((LABELS[event["category"]], event["source"], event["priority"])))
             print(f"  {event['day']} {event['title']} ({d_day}, {event['audience']}) "
                   f"[{labels}]{evidence}")
-    comparable = context["keyed"] and all(set(side["periods"]) == set(context["days"])
+    comparable = context["keyed"] and all(not side["closures"] and set(side["periods"]) == set(context["days"])
                                          for side in result["timetable"])
     print(f"\n주간 수업 횟수 비교 {'가능' if comparable else '보류'}")
     print(f"시험 시작일 비교 {len(schedule['differences'])}건")
