@@ -11,15 +11,18 @@ def gather_events(context):
     for side in context["schools"]:
         seen = []
         school = side["school"].code
+        grade_count = 3
+        if side["school"].level == "초등학교":
+            grade_count = 6
         for row in side["schedule"].rows:
             grades = []
-            for field in GRADES:
+            for field in GRADES[:grade_count]:
                 grades.append(row.get(field))
             if grades[grade - 1] == "N":
                 continue
             title, description = row["EVENT_NM"], row.get("EVENT_CNTNT") or ""
             day = date.fromisoformat(row["AA_YMD"])
-            if grades == ["Y", "Y", "Y"]:
+            if grades == ["Y"] * grade_count:
                 audience = "전교 공통"
             elif grades[grade - 1] == "Y":
                 audience = f"{grade}학년"

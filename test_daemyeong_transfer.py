@@ -171,10 +171,13 @@ def read_neis_key(config):
 
 def load_schools(args, key, days):
     schools = []
+    selected = getattr(args, "schools", None)
+    if selected is None:
+        selected = SCHOOLS[args.region]
     classrooms = [args.old_class, args.new_class]
     with httpx.Client(base_url="https://open.neis.go.kr/hub/", timeout=20) as client:
         for index in range(2):
-            school = SCHOOLS[args.region][index]
+            school = selected[index]
             data = school_data(client, key, school, args.grade, classrooms[index], args.transfer_date, days)
             schools.append(data)
     return schools

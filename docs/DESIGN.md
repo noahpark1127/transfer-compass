@@ -1,4 +1,4 @@
-## Overview
+﻿## Overview
 
 Stripe's design language opens with the gradient mesh. A wide horizontal band of pastel cream, sherbet orange, lavender, electric indigo, and ruby pink occupies the upper third of nearly every marketing page — the brand's instantly-recognizable atmospheric backdrop. Type and product UI mockups float above it on `{colors.canvas}` (white), with the gradient acting as both decoration and visual anchor. The lower portion of the page returns to white, with feature explanations on `{colors.canvas-soft}` (a barely-tinted cool off-white) and dashboard product mockups composited as faux IDE/console panels in deep navy.
 
@@ -240,3 +240,12 @@ Product UI composites use `srcset` with art-direction crops at major breakpoints
 5. Default body to `{typography.body-md}` (15px); use `{typography.body-tabular}` for any money / numeric cell.
 6. Apply `ss01` globally on the body; apply `tnum` per-element on numeric content.
 7. The gradient mesh is non-negotiable on marketing heroes — bare-canvas heroes break the brand.
+
+## 전학나침반 Streamlit 적용 기준
+
+- 프로젝트 루트에서 실행한다. 기본 색상은 .streamlit/config.toml에서, 그라데이션과 버튼, 표의 세부 스타일은 docs/streamlit.css에서 관리한다.
+- 상단에는 그라데이션과 서비스 목적을 표시한다. 첫 화면은 가로 중앙의 최대 530px 카드에 학교와 전학 조건을 모은다. 비교하기를 누르면 전체 너비의 결과 화면으로 이동한다. 조건 수정으로 돌아오면 입력값을 복원한다.
+- 첫 주 시험 안내를 탭 위에 표시한다. 학사일정, 주간 시간표, 과목별 횟수, 급식표 순으로 탭을 배치하고 학사일정은 월요일부터 일요일까지 7열 달력에 기존 학교와 새 학교 행사를 함께 표시한다. 학교 이름표와 행사에 같은 색을 적용하고 전학일은 테두리와 글자로 강조한다. 달력은 이전 달, 전학 월, 다음 달로 이동한다. 시간표는 가로 날짜와 세로 교시로 구성하고 횟수는 두 학교를 한 표에 담는다. 급식표는 한 학교의 점심만 월별로 표시한다.
+- 한국어 글꼴은 기기에 설치된 Pretendard, 맑은 고딕 또는 기본 산세리프를 사용한다.
+
+- 주간 시간표 위에 이전 주, 조회 날짜 범위, 전학 주, 다음 주를 배치한다. 두 학교의 요일별 교시 표는 함께 이동한다.

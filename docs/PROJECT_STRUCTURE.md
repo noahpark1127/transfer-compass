@@ -1,4 +1,4 @@
-# 전학나침반 프로젝트 구조
+﻿# 전학나침반 프로젝트 구조
 
 [서비스 요구사항](PROJECT.md)을 구현할 때 기존 코드를 찾고 변경 범위를 정하는 기준이다. 경로는 `전학나침반/`을 기준으로 한다.
 
@@ -8,18 +8,25 @@
 
 ```text
 전학나침반/
+├── .streamlit/config.toml          # 화면 기본 테마
 ├── docs/
 │   ├── MANUAL.md                   # 명령행에서 읽는 기능별 사용 설명서
 │   ├── PROJECT.md                  # 서비스 요구사항
 │   ├── PROJECT_STRUCTURE.md        # 파일 구조와 모듈 역할
+│   ├── streamlit.css               # 화면 배너, 입력 폼, 표 스타일
 │   └── DESIGN.md                   # 화면 디자인 기준
 ├── tests/                          # 모듈별 테스트
 │   ├── __init__.py                 # 테스트 패키지
+│   ├── test_search.py              # 중학교 검색, 동명 학교와 선택 순서 검증
+│   ├── test_classes.py             # 학급 조회와 번호 검증
+│   ├── test_app.py                 # 탭, 미정 반, 일부 공개 화면 검증
 │   ├── test_manual.py              # 설명서 전체·항목별 출력 검증
 │   ├── test_transfer.py            # 나이스 조회와 학사일정 검증
 │   └── test_timetable.py           # 방학 집계와 보고서 검증
 ├── app.py                          # Streamlit 학교 선택과 비교 보고서
 ├── workflow.py                     # [예정] 분석 흐름과 보고서 구성
+├── schools.csv                     # 전국 학교 기본정보
+├── school_directory.py             # 내장 목록 읽기와 월별 갱신
 ├── neis.py                         # 나이스 API 조회
 ├── timetable.py                    # 과목·시간표 비교
 ├── schedule.py                     # 학사일정·시험 비교
@@ -70,7 +77,7 @@
 
 | 예정 경로 | 담당할 일 | 기존 코드에서 재사용할 부분 |
 | --- | --- | --- |
-| `app.py` 확장 | 현재 지역별 학교 쌍을 선택해 표와 일정을 조회한다. 향후 학교 검색과 달력을 추가한다. | `main`, `show_school` |
+| `app.py` 확장 | 전국 초·중·고등학교를 학교급별로 검색한다. 학사일정, 주간 시간표, 과목별 횟수, 급식표 탭을 표시한다. show_calendar와 show_meals는 draw_month를 공유한다. neis.py의 month_schedule과 month_meals로 각 달의 자료를 조회한다. 초등학교는 elsTimetable, 중학교는 misTimetable, 고등학교는 hisTimetable을 사용한다. | `main`, `show_results` |
 | `neis.py` 확장 | 학교 검색과 코드 검증, 페이지별 조회, 응답 상태 처리, 학교별 원본과 조회 범위 정리 | `School`, `Feed`, `neis`, `school_data` |
 | `timetable.py` 확장 | 최근 4주 경향과 과목 대응 기준 확장 | `first_week`, `normalized`, `compare_timetables` |
 | `workflow.py` | 두 학교의 조회 결과를 공통 입력으로 만들고 두 분석 결과를 합쳐 준비 요약과 학교 확인 질문 구성 | `main`의 분석 함수 호출, `print_report`의 결과 정리 부분 |
@@ -80,7 +87,7 @@
 
 ## 3. 조회부터 보고서까지
 
-1. **학교 선택** — `app.py`가 `neis.py`를 통해 `schoolInfo`를 검색한다. 사용자가 주소로 학교를 선택하면 교육청 코드와 학교 코드를 짝으로 보관한다. 기존 학교와 새 학교의 순서를 유지한다.
+1. **학교 선택** — app.py가 school_directory.py의 read_schools로 schools.csv를 읽는다. 검색 목록에 없는 학교는 schoolInfo로 검색한다. 사용자가 주소로 학교를 선택하면 교육청 코드와 학교 코드를 짝으로 보관한다. 기존 학교와 새 학교의 순서를 유지한다. app.py의 class_options가 neis.py의 school_classes로 학교별 classInfo를 조회한다. 학교, 학년도, 학년이 바뀌면 목록을 갱신한다.
 2. **자료 조회** — `workflow.py`가 두 학교의 `SchoolSchedule`과 반이 확인된 학교의 `misTimetable`을 요청한다. 첫 주와 과거 4주의 조회 범위를 구분한다. 새 반 미정은 정상적인 입력 상태로 처리한다.
 3. **공통 입력 구성** — 나이스 날짜를 Python 날짜로 통일하고 화면에는 `YYYY-MM-DD`로 표시한다. 학교별 자료에 조회 범위와 상태를 남긴다. 일정에는 원문을 다시 찾을 수 있는 ID를 부여한다.
 4. **두 분석 실행** — 같은 입력을 `compare_timetables()`와 `analyze_schedule()`에 순서대로 전달한다. 시간표 분석은 학사일정의 휴업 정보도 읽는다.
@@ -109,8 +116,8 @@
 
 | 항목 | 현재 동작과 필요한 작업 |
 | --- | --- |
-| 학교 선택 | `SCHOOLS`에 지역별 학교 쌍이 고정돼 있다. 서비스에서는 검색한 학교의 코드와 주소를 사용한다. 보령 예시는 현재 보령중 → 대명중 순서다. 기록의 시나리오를 검증할 때는 대명중 → 보령중으로 설정한다. |
-| 조회 기간 | 현재 학사일정은 전학 7일 전부터 11일 후까지, 시간표는 전학일부터 7일 중 평일을 조회한다. 최근 4주 경향과 서울 월말 행사는 별도 기간 조회가 필요하다. |
+| 학교 선택 | Streamlit의 read_conditions에서 전학 조건을 입력하고 main에서 비교 결과를 세션에 저장한다. edit_conditions로 선택값을 복원한다. search_pair에서 학교급별 내장 목록을 세션에 저장하고 choose_school에서 학교명 앞부분과 주소로 선택한다. neis.py의 search_schools가 교육청 코드와 학교 코드를 보관한다. SCHOOLS는 명령행 시연에 사용한다. 보령 예시는 현재 보령중 → 대명중 순서다. 기록의 시나리오를 검증할 때는 대명중 → 보령중으로 설정한다. |
+| 조회 기간 | 시험 분석은 전학 7일 전부터 11일 후까지, 시간표는 전학일부터 7일 중 평일을 조회한다. 학사일정과 급식표는 각각 선택한 달의 첫날부터 말일까지 조회한다. 최근 4주 경향과 서울 월말 행사는 별도 기간 조회가 필요하다. |
 | 수업 집계 | 시험 표기는 시간표에 보존한다. 해당 학년의 휴업일에 모든 교시가 같은 방학명과 일치하면 `closures`에 날짜별로 저장하고 수업 집계와 마지막 교시에서 제외한다. 보고서는 학사일정에서 방학을 표시하고 주간 횟수 비교를 보류한다. |
 | 일정 보존 | 현재 `gather_events`는 해당 학년이 제외된 행을 건너뛴다. 학교 전체 보기에는 필터 적용 전 원본을 사용한다. |
 
@@ -134,3 +141,9 @@ poetry run python -m unittest discover -v
 실데이터 시연은 `test_daemyeong_transfer.py`를 직접 실행한다. 현재 스크립트는 `NEIS_API_KEY`가 없으면 요청당 최대 5건의 공개 샘플을 사용한다. `--openai`는 모델 분류 후보가 있을 때 실제 모델을 호출하는 옵션이다. 키는 로컬 환경변수 또는 `.env`에서 읽고 코드·로그·기록에 값을 남기지 않는다.
 
 작업 전 [프로젝트 기록 색인](../../프로젝트%20기록/README.md)을 검색한다. 기능 변경과 오류 발견 시 [AGENTS.md](../AGENTS.md)의 9절에 따라 해당 기록과 색인을 갱신한다. 기능 기준이 바뀌면 [PROJECT.md](PROJECT.md)를, 파일이나 책임이 바뀌면 이 문서를 함께 수정한다.
+
+주간 시간표는 app.py의 selected_week에서 기간을 정하고 neis.py의 week_data로 두 학교의 해당 주 시간표와 휴업일을 조회한다. 조건 수정 시 주별 저장 자료를 비운다.
+
+app.py의 show_ai에서 명시적 버튼 입력을 확인한 후에만 event_classifier.py의 make_classifier 또는 generate_feedback을 호출한다. feedback_data는 학교명, 주소, 반 번호와 인증키를 제외하고 규칙 분석 결과를 전달한다. 분류와 종합 안내는 서로 독립적이다.
+
+AI 실행 시 LangChain이 응답에서 확인한 입력·출력·합계 토큰을 기능별 최근 요청과 현재 비교 누적으로 표시한다. 사용량이 없는 응답은 미확인으로 표시하고 누적에서 제외한다. 조건 수정 시 기록을 지운다.

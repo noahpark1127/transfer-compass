@@ -1,0 +1,216 @@
+.stApp {
+    font-family: "Sohne", "Pretendard", "Malgun Gothic", sans-serif;
+    font-feature-settings: "ss01";
+    color: #0d253d;
+    background: #fff;
+}
+[data-testid="stMain"]:has(.st-key-transfer_card) {
+    background: radial-gradient(ellipse at 50% 24%, #e8e9ff, #f6f9fc 66%);
+}
+.st-key-transfer_card {
+    width: 100%;
+    max-width: 530px;
+    margin: 0 auto;
+    background: white;
+    border: 1px solid #e3e8ee;
+    border-radius: 26px;
+    padding: clamp(18px, 3vw, 34px);
+    box-shadow: 0 18px 55px rgba(13, 37, 61, .09);
+}
+.st-key-transfer_card .compass {
+    padding: 24px;
+    border-radius: 16px;
+    background:
+        radial-gradient(ellipse at 100% 0%, #f96bee, transparent 42%),
+        radial-gradient(ellipse at 95% 110%, #533afd, transparent 40%),
+        linear-gradient(110deg, #f5e9d4, #ffcbac 39%, #b9b9f9 84%);
+}
+.st-key-transfer_card .compass h1 {
+    font-size: 36px;
+    padding-bottom: 6px;
+}
+.st-key-transfer_card .compass p {
+    max-width: 74%;
+    font-size: 15px;
+}
+.st-key-transfer_card [data-baseweb="select"] > div {
+    min-height: 46px;
+    border-color: #e3e8ee;
+}
+.st-key-transfer_card button[kind="primary"] { margin-top: 6px; }
+@media (max-width: 600px) {
+    .st-key-transfer_card .compass p { max-width: 100%; }
+}
+[data-testid="stMainBlockContainer"] {
+    max-width: 1320px;
+    padding-top: 4.5rem;
+}
+.compass {
+    padding: clamp(24px, 4vw, 56px);
+    border-radius: 24px;
+    background:
+        radial-gradient(ellipse at 100% 0%, #ea2261, transparent 32%),
+        radial-gradient(ellipse at 78% 105%, #533afd, transparent 42%),
+        radial-gradient(ellipse at 35% 0%, #ffbc89, transparent 43%),
+        linear-gradient(110deg, #f5e9d4 22%, #b9b9f9 70%, #f96bee);
+}
+.compass h1 {
+    font-size: clamp(36px, 4vw, 56px);
+    font-weight: 300;
+    letter-spacing: -1.4px;
+    padding: 0 0 12px;
+    color: #0d253d;
+}
+.compass p {
+    max-width: 52%;
+    margin: 0;
+    word-break: keep-all;
+    color: #0d253d;
+}
+[data-testid="stForm"] {
+    background: white;
+    border-color: #e3e8ee;
+    border-radius: 18px;
+}
+.st-key-transfer_card button[kind="primary"] {
+    background: #533afd;
+    color: white;
+    border: none;
+    border-radius: 9999px;
+    padding: 8px 16px;
+    min-height: 44px;
+}
+.st-key-transfer_card button[kind="primary"]:hover { background: #4434d4; }
+.st-key-transfer_card button[kind="primary"]:active { background: #2e2b8c; }
+[role="tab"] { min-height: 44px; }
+[role="tab"][aria-selected="true"] { color: #533afd; }
+[data-baseweb="tab-highlight"] { background: #533afd; }
+[data-testid="stTable"] table {
+    font-variant-numeric: tabular-nums;
+    color: #0d253d;
+    font-size: 15px;
+}
+[data-testid="stTable"] th { background: #f6f9fc; }
+[data-testid="stTable"] td { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+    .compass p {
+        max-width: 100%;
+        background: #ffffffde;
+        padding: 10px;
+        border-radius: 10px;
+    }
+    [role="tab"] { font-size: 14px; }
+}
+
+[data-testid="stMainBlockContainer"]:has(.st-key-transfer_card) {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 4.5rem;
+}
+[data-testid="stMainBlockContainer"]:has(.st-key-transfer_card) > [data-testid="stVerticalBlock"] {
+    justify-content: center;
+}
+
+.calendar-scroll {
+    margin: 4px 0 20px;
+    overflow-x: auto;
+    border: 1px solid #e3e8ee;
+    border-radius: 15px;
+}
+.calendar-scroll .school-calendar {
+    width: 100%;
+    min-width: 820px;
+    table-layout: fixed;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+}
+.school-calendar th, .school-calendar td {
+    border: 1px solid #e3e8ee;
+    padding: 9px;
+    text-align: left;
+    vertical-align: top;
+}
+.school-calendar th {
+    background: #f6f9fc;
+    text-align: center;
+    font-size: 14px;
+}
+.school-calendar td { height: 112px; }
+.school-calendar time { font-weight: 600; font-size: 15px; }
+.school-calendar td:last-child time { color: #b91b4c; }
+.school-calendar td:nth-child(6) time { color: #4434d4; }
+.school-calendar .outside { background: #f6f9fc; }
+.school-calendar .transfer-day {
+    box-shadow: inset 0 0 0 2px #533afd;
+    background: #f6f5ff;
+}
+.transfer-day span {
+    display: inline-block;
+    color: #fff;
+    background: #533afd;
+    border-radius: 12px;
+    font-size: 12px;
+    margin-left: 5px;
+    padding: 2px 7px;
+}
+.original { background: #f5e9d4; color: #573c19; }
+.destination { background: #ebebff; color: #302780; }
+.school-key, .school-event {
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+}
+.school-key { font-weight: 600; }
+.school-event { margin-top: 6px; }
+.school-event small, .school-event strong { display: block; }
+.school-event small { font-size: 12px; }
+.school-event strong { margin: 3px 0; }
+
+.week-scroll { overflow-x: auto; border-radius: 12px; }
+.week-scroll .week-grid {
+    width: 100%;
+    min-width: 380px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin: 0;
+}
+.week-grid th, .week-grid td {
+    text-align: center;
+    vertical-align: middle;
+    border: 1px solid #d8e0ec;
+    padding: 8px 4px;
+    font-size: 15px;
+    height: 56px;
+    overflow-wrap: anywhere;
+}
+.week-grid thead th { background: #302780; color: white; }
+.week-grid thead th:first-child { width: 54px; }
+.week-grid small { display: block; font-size: 12px; color: #ebeaff; }
+.week-grid tbody th { background: #ebebff; color: #302780; font-size: 13px; }
+.week-grid td { font-weight: 600; }
+.week-grid tr:nth-child(even) td { background: #f6f9fc; }
+.week-grid .no-class, .week-grid .empty-period {
+    font-size: 13px;
+    font-weight: 400;
+    word-break: keep-all;
+    color: #52667a;
+}
+
+.meal-menu {
+    margin-top: 7px;
+    padding: 8px;
+    border-radius: 8px;
+    color: #0d253d;
+    background: #f6f9fc;
+    font-size: 14px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+}
+.school-calendar:has(.meal-menu) { min-width: 1060px; }
+.school-calendar:has(.meal-menu) :is(th, td):nth-last-child(-n+2) { width: 9%; }

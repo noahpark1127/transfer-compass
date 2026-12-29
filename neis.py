@@ -12,6 +12,11 @@ class School:
     name: str
     office: str
     code: str
+    address: str = ""
+    level: str = "중학교"
+
+
+TIMETABLE_SERVICES = {"초등학교": "elsTimetable", "중학교": "misTimetable", "고등학교": "hisTimetable"}
 
 
 # 순서: 기존 학교, 새 학교. 나이스 코드로 동명이교를 구별한다.
@@ -85,24 +90,103 @@ def neis(client, key, service, **query):
     return Feed([], "조회 실패 (페이지 조회 미완료)")
 
 
-def school_data(client, key, school, grade, classroom, transfer, days):
+def search_schools(key, name=None, level="중학교"):
+    if level not in TIMETABLE_SERVICES:
+        return Feed([], "지원하지 않는 학교급입니다.")
+    query = {"SCHUL_KND_SC_NM": level}
+    if name is not None:
+        name = name.strip()
+        if not name:
+            return Feed([], "학교 이름을 입력하세요.")
+        query["SCHUL_NM"] = name
+    elif key:
+        query["pSize"] = 1000
+
+    with httpx.Client(base_url="https://open.neis.go.kr/hub/", timeout=20) as client:
+        result = neis(client, key, "schoolInfo", **query)
+
+    schools = []
+    for row in result.rows:
+        if row.get("SCHUL_KND_SC_NM") != level:
+            continue
+        if not row.get("SCHUL_NM") or not row.get("ATPT_OFCDC_SC_CODE") or not row.get("SD_SCHUL_CODE"):
+            continue
+        school = School(row["SCHUL_NM"], row["ATPT_OFCDC_SC_CODE"], row["SD_SCHUL_CODE"],
+                        row.get("ORG_RDNMA") or "주소 미확인", level)
+        schools.append(school)
+    if result.rows and not schools:
+        return Feed([], "조회 결과 없음")
+    return Feed(schools, result.status)
+
+
+def school_classes(key, school, year, grade):
+    with httpx.Client(base_url="https://open.neis.go.kr/hub/", timeout=20) as client:
+        result = neis(client, key, "classInfo", ATPT_OFCDC_SC_CODE=school.office,
+                      SD_SCHUL_CODE=school.code, AY=year, GRADE=grade)
+
+    numbers = []
+    for row in result.rows:
+        name = str(row.get("CLASS_NM")).strip()
+        if name.isdecimal():
+            number = int(name)
+            if number > 0 and number not in numbers:
+                numbers.append(number)
+    numbers.sort()
+    return Feed(numbers, result.status)
+
+
+def schedule_period(transfer):
+    return transfer - timedelta(days=7), transfer + timedelta(days=11)
+
+
+def school_schedule(client, key, school, start, end):
+    return neis(client, key, "SchoolSchedule", ATPT_OFCDC_SC_CODE=school.office,
+                SD_SCHUL_CODE=school.code, AA_FROM_YMD=start.strftime("%Y%m%d"),
+                AA_TO_YMD=end.strftime("%Y%m%d"))
+
+
+def month_schedule(key, school, start, end):
+    with httpx.Client(base_url="https://open.neis.go.kr/hub/", timeout=20) as client:
+        return school_schedule(client, key, school, start, end)
+
+
+def month_meals(key, school, start, end):
+    with httpx.Client(base_url="https://open.neis.go.kr/hub/", timeout=20) as client:
+        return neis(client, key, "mealServiceDietInfo", ATPT_OFCDC_SC_CODE=school.office,
+                    SD_SCHUL_CODE=school.code, MMEAL_SC_CODE="2",
+                    MLSV_FROM_YMD=start.strftime("%Y%m%d"), MLSV_TO_YMD=end.strftime("%Y%m%d"))
+
+
+def week_data(key, school, grade, classroom, days):
+    with httpx.Client(base_url="https://open.neis.go.kr/hub/", timeout=20) as client:
+        timetable = school_timetable(client, key, school, grade, classroom, days)
+        schedule = school_schedule(client, key, school, days[0], days[-1])
+    return timetable, schedule
+
+
+def school_timetable(client, key, school, grade, classroom, days):
     query = {"ATPT_OFCDC_SC_CODE": school.office, "SD_SCHUL_CODE": school.code}
-    info = neis(client, key, "schoolInfo", **query)
-    if len(info.rows) != 1 or info.rows[0].get("SCHUL_NM") != school.name:
-        raise ValueError(f"{school.name} schoolInfo: {info.status}, 학교 코드 확인 실패")
-    event_query = query.copy()
-    event_query.update({
-        "AA_FROM_YMD": (transfer - timedelta(days=7)).strftime("%Y%m%d"),
-        "AA_TO_YMD": (transfer + timedelta(days=11)).strftime("%Y%m%d"),
-    })
     timetable = Feed([], "배정 반 미정")
     if classroom:
         query["GRADE"] = grade
         query["CLASS_NM"] = classroom
         query["TI_FROM_YMD"] = days[0].strftime("%Y%m%d")
         query["TI_TO_YMD"] = days[-1].strftime("%Y%m%d")
-        timetable = neis(client, key, "misTimetable", **query)
+        timetable = neis(client, key, TIMETABLE_SERVICES[school.level], **query)
 
-    schedule = neis(client, key, "SchoolSchedule", **event_query)
-    return {"school": school, "address": info.rows[0]["ORG_RDNMA"], "classroom": classroom,
+    return timetable
+
+
+def school_data(client, key, school, grade, classroom, transfer, days):
+    query = {"ATPT_OFCDC_SC_CODE": school.office, "SD_SCHUL_CODE": school.code}
+    address = school.address
+    if not address:
+        info = neis(client, key, "schoolInfo", **query)
+        if len(info.rows) != 1 or info.rows[0].get("SCHUL_NM") != school.name:
+            raise ValueError(f"{school.name} schoolInfo: {info.status}, 학교 코드 확인 실패")
+        address = info.rows[0]["ORG_RDNMA"]
+    start, end = schedule_period(transfer)
+    timetable = school_timetable(client, key, school, grade, classroom, days)
+    schedule = school_schedule(client, key, school, start, end)
+    return {"school": school, "address": address, "classroom": classroom,
             "timetable": timetable, "schedule": schedule}
